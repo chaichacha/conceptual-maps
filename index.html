@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conceptual Maps Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clear study poster
+   IDEA: a concept map drawn as a tidy left-to-right tree
+   PICTURE: yellow core, coloured branch discs, white label pills, linking words on arrows
+   COLOUR and TYPE: Ghost White ground, Banana Cream core; Lime Moss, Tea Green, Ebony, Yellow Green, Carbon Black, Alabaster Grey; Lato
+   LAYOUT: slim header and topic rail, map fills the first screen, notes below */
+:root{color-scheme:light;--bg:#F4F4F9;--panel:#FFFFFF;--ink:#1E2019;--sub:#4F5A4B;--edge:#4B5842;--rule:#D5DBE0;--core:#FFEC51;--accent:#8FB339}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.1;font-weight:900;text-wrap:balance}
+.who{color:var(--sub);font-size:14px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:8px max(5vw,16px) 14px;border-bottom:1px solid var(--rule)}
+button.pill{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer;flex:none}
+button.pill[aria-current=true],button.pill[aria-pressed=true]{background:var(--accent);border-color:#6F8F2A;color:#1E2019}
+button.pill:disabled{color:#9AA8B0;cursor:default}
+:focus-visible{outline:3px solid #4B5842;outline-offset:3px}
+main{max-width:1320px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.grp{display:flex;flex-wrap:wrap;gap:8px}
+h2{margin:18px 0 0;font-size:26px;line-height:1.2;font-weight:900}
+.src{color:var(--sub);font-size:14px;margin:2px 0 4px}
+.note{font-size:15px;margin:4px 0 8px;max-width:80ch}
+.hint{color:var(--sub);font-size:14px;margin:0 0 8px}
+.board{overflow-x:scroll;scrollbar-width:auto;scrollbar-color:#8FB339 #E6E8E2;cursor:grab}
+.board.drag{cursor:grabbing;user-select:none}
+.board::-webkit-scrollbar{height:14px;-webkit-appearance:none}
+.board::-webkit-scrollbar-track{background:#E6E8E2;border-radius:7px}
+.board::-webkit-scrollbar-thumb{background:#8FB339;border-radius:7px;border:3px solid #E6E8E2}
+.board::-webkit-scrollbar-thumb:hover{background:#4B5842}
+.board svg{display:block;height:auto;max-width:none}
+.board{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:8px}
+.node{cursor:pointer}
+.node circle{transition:filter .2s}
+.node:hover circle,.node:focus-visible circle{filter:brightness(1.12)}
+.node:focus{outline:none}.node:focus-visible circle{stroke:#1E2019;stroke-width:4}
+.node text{pointer-events:none;font-family:Lato,sans-serif}
+.pop{animation:pop .35s ease both}@keyframes pop{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.edge{stroke:var(--edge);stroke-width:2;fill:none}
+.lab{font:13px Lato,sans-serif;fill:#000;font-style:italic}
+.labbg{fill:var(--panel)}
+.notes{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+details{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:4px 18px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details p{margin:0 0 14px;max-width:68ch}
+.ai{color:var(--sub);font-size:13px;margin:10px 0 0}
+.soon{border:1px dashed var(--rule);border-radius:16px;padding:64px 24px;text-align:center;color:var(--sub);margin-top:20px}
+footer{color:var(--sub);font-size:13px;text-align:center;padding:0 16px 32px}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Performance Management · Conceptual Maps</h1>
+ <div class="who">Hyeonseo Lee · 202631039</div>
+</header>
+<nav id="topics" aria-label="Topics"></nav>
+<main id="view"></main>
+<footer>Maps created after reading Poister (2003), Poister et al. (2015), and Park (2013). Claude (AI) was used to design and implement the visual elements of the maps.</footer>
+<script>
+{
+const COLORS=[{f:"#8FB339",t:"#1E2019",k:"#4F6B17"},{f:"#C7D59F",t:"#1E2019",k:"#5A6B2E",s:"#A3B477"},{f:"#4B5842",t:"#FFFFFF",k:"#4B5842"},{f:"#B7CE63",t:"#1E2019",k:"#5E7020",s:"#93A945"},{f:"#1E2019",t:"#C7D59F",k:"#1E2019"},{f:"#DADDD8",t:"#1E2019",k:"#55594F",s:"#B5B9B2"}];
+const TOPICS=[
+ {id:"topic-1",label:"Topic 1",title:"Introduction to Performance Management and Measurement",chapters:[
+  {id:"ch1",label:"Ch.1",title:"Introduction to Performance Measurement",src:"Poister (2003), Ch.1",
+   tree:{t:"Performance Measurement",c:[
+    {link:"is",t:"Objective Indicators",c:[
+     {link:"measure",plain:true,bold:true,t:"Effectiveness, efficiency, productivity, service quality, customer satisfaction, cost-effectiveness"}]},
+    {link:"aims at",t:"Why Measure?",c:[
+     {link:"for",plain:true,bold:true,t:"Better decisions, improved performance, accountability"},
+     {link:"because",t:"“What gets measured gets done”"}]},
+    {link:"evolved from",t:"History",c:[
+     {link:"includes",plain:true,t:"Scientific management, PPB (1960s), program evaluation (1970s), DRIP syndrome (1980s: data rich, information poor), “new” PM and GPRA (1990s), nonprofit outcomes"}]},
+    {link:"is used as",t:"Uses of Performance Measures",c:[
+     {link:"are",t:"Tools to support results-oriented approaches :: in public and nonprofit administration",c:[
+      {link:"to",t:"Facilitate actual improvement :: in organization or program performance"}]},
+     {link:"must",t:"Serve management needs :: support management functions (p.11)",c:[
+      {link:"so",t:"Tailored to its purpose"}]},
+     {link:"ten uses",t:"Ten Uses",c:[
+      {t:"Monitoring and reporting :: traditional use — monitor and report program activities and agency operations",c:[
+       {link:"focuses on",t:"Resources, transactions, products and services :: also efficiency, productivity, quality, results (service efforts and accomplishments)"},
+       {link:"for",t:"Accountability"},
+       {link:"nature",t:"Relatively passive :: not embedded in formal decision-making or management processes"}]},
+      {t:"Strategic planning :: more proactive use, in conjunction with strategic planning",c:[
+       {link:"emphasizes",t:"An organization’s “fit” :: includes SWOT analysis"},
+       {link:"defines",t:"Strategic goals and objectives",c:[
+        {link:"so",t:"Define and monitor performance measures :: e.g. GPRA"}]}]},
+      {t:"Budgeting and financial management",c:[
+       {link:"principle",t:"Allocate resources according to results :: results-based, performance-based budgeting",c:[
+        {link:"requires",t:"Measures of outputs, outcomes, efficiency, cost-effectiveness"}]},
+       {link:"↔ counterview",t:"Caution needed (Joyce, 1997)"},
+       {link:"+",t:"Usable at many stages of the budget process :: useful for program management even if budget principles are hard to accept (Joyce & Tompkins, 2002)"}]},
+      {t:"Program management"},
+      {t:"Program evaluation"},
+      {t:"Performance management :: motivating the organization to perform at higher levels",c:[
+       {link:"core",t:"Feedback on performance through measures :: e.g. MBO (Rodgers & Hunter, 1992)"},
+       {link:"+",t:"Can also be organizational-unit systems (Swiss, 1991)"}]},
+      {t:"Quality improvement",c:[{link:"uses",t:"Customer feedback measures"}]},
+      {t:"Contract management",c:[{link:"background",t:"Privatization, third-party providers :: increased accountability, results-oriented management"}]},
+      {t:"External benchmarking",c:[
+       {link:"corporate-style",t:"Close contact with top performers",c:[{link:"purpose",t:"Find strategies applicable to other firms"}]},
+       {link:"public, nonprofit",t:"Statistical benchmarking first :: analyze comparable measures across similar cases",c:[{link:"purpose",t:"Find leading-edge practices"}]}]},
+      {t:"Communication with the public"}]}]},
+    {link:"operates through",t:"Measurement System",c:[
+     {link:"component",t:"Data :: collection and processing",c:[
+      {link:"feature",t:"Most time-consuming, costly aspect"},
+      {link:"tasks",plain:true,t:"(1) Integrate into a database, (2) compute indicators from raw data (averages, percentages, rates of change …), (3) verify data integrity"}]},
+     {link:"component",t:"Analysis",c:[
+      {link:"key",t:"Showing performance over time is most important"}]},
+     {link:"component",t:"Action or decision",c:[
+      {link:"must",t:"Be reflected in managers’ decisions"}]}]},
+    {link:"faces",t:"Problems & Prospects",c:[
+     {t:"Descriptive, not evaluative :: no proof of cause and effect"},
+     {t:"Goal displacement :: measures distort behavior"},
+     {t:"Cost burden"},
+     {t:"Being ignored :: data unused in decisions"},
+     {t:"Here to stay :: how, not whether"}]}]}},
+  {id:"ch2",label:"Ch.2",title:"Developing Effective Performance Measurement Systems",src:"Poister (2003), Ch.2 · Exhibit 2.1",
+   tree:{t:"Design & Implementation Process",c:[
+    {link:"starts with",t:"Getting Started",c:[
+     {link:"step",t:"1 Management commitment :: all levels, users, funders"},
+     {link:"step",t:"2 Organize the process :: lead team, schedule"},
+     {link:"step",t:"3 Clarify purpose & system parameters",c:[
+      {link:"purpose",t:"Utilization :: who will use it, for what decisions, how often"},
+      {link:"scope",t:"Units or programs :: one office or the whole organization; level of aggregation"},
+      {link:"audiences",t:"Internal and external :: multiple management levels"}]}]},
+    {link:"decides",t:"What to Measure",c:[
+     {link:"step",t:"4 Outcomes & criteria :: program logic models"},
+     {link:"step",t:"5 Define, evaluate, select indicators",c:[
+      {link:"the methodological heart",plain:true,bold:true,t:"Reliability, validity, data availability, cost, incentives; multiple measures where useful (Ch.5)"}]}]},
+    {link:"builds",t:"The System",c:[
+     {link:"step",t:"6 Data collection & QA :: sources, protocols, audits"},
+     {link:"step",t:"7 System design :: reporting, formats, software, roles"}]},
+    {link:"launches",t:"Implementation",c:[
+     {link:"step",t:"8 Pilot (optional) :: test feasibility, workload"},
+     {link:"step",t:"9 Full-scale system :: top-management commitment is key"},
+     {link:"step",t:"10 Use, evaluate, modify :: fine-tune measures, targets"}]},
+    {link:"requires",t:"Flexibility",c:[
+     {link:"means",plain:true,t:"Art and science, iterative not rigid, utilization test, stakeholder ownership"}]}]}}]},
+ {id:"topic-2",label:"Topic 2",title:"Developing Performance Indicators in the Public Sector",chapters:[
+  {id:"ch3",label:"Ch.3",title:"Identifying Real Outcomes and Other Performance Measures",src:"Poister (2003), Ch.3",
+   note:"Key question: What to measure?",
+   tree:{t:"Program Logic Model",c:[
+    {link:"links",t:"Results Chain",c:[
+     {link:"from",t:"Resources :: public and nonprofit programs — personnel, physical facilities …"},
+     {link:"to",t:"Activities → outputs → initial, intermediate, longer-term outcomes"}]},
+    {link:"distinguishes",t:"★ Outputs vs. Outcomes",c:[
+     {t:"Output :: what a program actually does",c:[
+      {link:"represents",t:"Amount of work performed or volume actually completed"}]},
+     {t:"Outcome :: the results it produces",c:[
+      {link:"represents",t:"Substantive impacts that result from producing these outputs"}]},
+     {link:"important",t:"Connections are often fluid :: e.g. arrests made by the police as the result of criminal investigations"}]},
+    {link:"illustrated by",t:"Diverse Logic Models",c:[
+     {link:"e.g.",plain:true,t:"Air traffic control program, crisis stabilization unit, vocational rehabilitation program, teen mother parenting education program"}]},
+    {link:"yields",t:"Types of Performance Measures",c:[
+     {link:"include",plain:true,t:"Resource, workload, output, productivity, operating efficiency, service quality, cost-effectiveness, customer satisfaction"},
+     {link:"most important",t:"Effectiveness"}]},
+    {link:"is developed by",t:"Developing Logic Models",c:[
+     {t:"Start from goals and objectives :: program plans and descriptions"},
+     {t:"Build collaboratively :: with managers, staff, clients, advocates; iterate to reach consensus → more support for the measures"}]}]}},
+  {id:"ch4",label:"Ch.4",title:"Clarifying Program Goals and Objectives",src:"Poister (2003), Ch.4",
+   note:"Topics\n(1) Kinds of goals and objectives used in public and nonprofit organizations\n(2) How performance measures are derived from statements of goals and objectives\n(3) How the measures themselves sometimes further specify goal statements",
+   tree:{t:"Program Goals & Objectives",c:[
+    {link:"are specified by",t:"Sequential Specification",c:[
+     {link:"from → to",t:"General goals down to concrete indicators"}]},
+    {link:"defines",t:"Key Terms",c:[
+     {t:"Mission :: basic purpose of an organization or program, through which it accomplishes that purpose"},
+     {t:"Goals :: general statements about the results to be produced by the program"},
+     {t:"Objectives :: most specific milestones, to be achieved in order to accomplish the goals",c:[
+      {link:"made useful as",t:"SMART objectives :: set targets for how much impact within a given time frame",c:[
+       {link:"=",plain:true,bold:true,t:"Specific, Measurable, Ambitious, Realistic, Time-bound"},
+       {link:"e.g.",t:"FAA’s 4 goals for aviation safety :: New Mexico State Highway and Transportation Department (NMSH&TD)"}]}]}]},
+    {link:"distinguishes",t:"Performance vs. Service Standards",c:[
+     {t:"Performance standards :: relate to programmatic or agency outcomes",c:[{link:"e.g.",t:"Child support enforcement"}]},
+     {t:"Service standards :: more often refer to internal service delivery processes",c:[{link:"e.g.",t:"A state government’s office supply support services"}]}]},
+    {link:"combines",t:"Programmatic vs. Managerial",c:[
+     {t:"Programmatic (outcome-based) + managerial (output-based) goals and objectives :: often combined in the same performance management system",c:[
+      {link:"why?",t:"Performance measures focusing on implementation goals"}]},
+     {link:"keyword",t:"Programmatic and managerial objectives — SMART"}]},
+    {link:"implies",t:"Implications",c:[
+     {t:"Monitor both :: objectives of results-oriented programs and of management-oriented programs"},
+     {t:"Performance and service standards are sometimes tracked separately"},
+     {t:"No simple, single answer",c:[
+      {link:"bottom line",plain:true,bold:true,t:"(1) Define intended results through a mix of goals, objectives, standards, targets, (2) track performance measures"}]}]}]}},
+  {id:"ch5",label:"Ch.5",title:"Defining Performance Indicators",src:"Poister (2003), Ch.5",
+   note:"Key question: How to measure?\nHow to define measures of effectiveness, efficiency, productivity, quality, client satisfaction",
+   tree:{t:"Performance Indicators",c:[
+    {link:"start with",t:"Data Specification",c:[
+     {link:"statistical formats",t:"Raw numbers and averages",c:[
+      {t:"Raw numbers :: straightforward portrayal",c:[
+       {link:"usually measure",t:"Program outputs, effectiveness"},
+       {link:"advantage",t:"Portrays the actual scale of operations and impacts"}]},
+      {t:"Averages :: summarize performance data and give a clearer picture"}]},
+     {link:"statistical formats",t:"Percentages, rates, ratios :: relational",c:[
+      {t:"Percentages :: share of successes; more informative when tied to a standard or performance target"},
+      {t:"Rates :: relate to exposure or potential (crimes per 1,000 residents; accidents per 100 million vehicle-miles)"},
+      {t:"Ratios :: efficiency, productivity, cost-effectiveness; standardization enables comparisons"}]},
+     {link:"statistical formats",t:"Indexes"}]},
+    {link:"draw on",t:"Data Sources",c:[
+     {link:"e.g.",plain:true,t:"Existing data compilations, agency records, administrative records, follow-up contacts, direct observation, clinical exams, tests, surveys and response cards, specially designed instruments"}]},
+    {link:"must be",t:"Valid and Reliable",c:[
+     {t:"Reliability :: objectivity, precision, dependability; problems from random error"},
+     {t:"Validity :: how directly the indicator represents the dimension; problems from systematic bias",c:[
+      {link:"bases",plain:true,t:"Face, consensual, correlational, predictive"}]}]},
+    {link:"watch for",t:"Measurement Problems",c:[
+     {link:"e.g.",plain:true,t:"Noncomparable data, tenuous proximate measures, under- or overreporting, poor instrument design, observer bias, instrument decay, reactive measurement, nonresponse bias, cheating"}]},
+    {link:"should meet",t:"Criteria",c:[
+     {link:"useful measures are",plain:true,bold:true,t:"Valid and reliable, meaningful, balanced and comprehensive, clear in direction, timely and actionable, resistant to goal displacement, cost-sensitive and nonredundant"}]}]}}]},
+ {id:"topic-3",label:"Topic 3",title:"Use of Performance Data and Information",chapters:[
+  {id:"ch6",label:"Ch.6",title:"Analyzing Performance Data",src:"Poister (2003), Ch.6",
+   tree:{t:"Performance Monitoring System",c:[
+    {link:"generates",t:"Performance Data",c:[
+     {link:"modeled in",t:"Transit performance model (Fig. 6.1) :: outputs, outcomes, environmental variables"},
+     {link:"analyzed using",t:"4 Ways of Comparison",c:[
+      {t:"Over time :: trends; the most recent period matters most; which points to compare",c:[{link:"e.g.",t:"MARTA (Atlanta)"}]},
+      {t:"Against targets :: expected vs. actual performance",c:[{link:"e.g.",t:"City Bus (Williamsport, PA)"}]},
+      {t:"Among subunits :: common indicators show strengths and weaknesses",c:[{link:"e.g.",t:"MARTA data breakdowns"},{link:"e.g.",t:"Peninsula TDC (Newport News, VA)"}]},
+      {t:"External benchmarks :: similar agencies; uniform definitions and reliable data"}]}]},
+    {link:"requires",t:"Cautions",c:[
+     {t:"Statistical reliability :: e.g. ±10% at 95% confidence"},
+     {t:"Context :: program performance needs context"},
+     {t:"Descriptive data :: causality needs program evaluation"},
+     {t:"External factors :: can strongly affect results"},
+     {t:"Good analysis :: comparisons + balanced picture + external conditions"}]}]}},
+  {id:"ch7",label:"Ch.7",title:"Reporting Performance Data",src:"Poister (2003), Ch.7",
+   tree:{t:"Reporting Performance Data",c:[
+    {link:"through",t:"Software & Design",c:[
+     {link:"considers",t:"Nature of the Data",c:[{t:"Time orientation"},{t:"Comparison"},{t:"Explanation"}]},
+     {link:"considers",t:"Needs of the Audience",c:[{t:"Internal experts"},{t:"Public"},{t:"Public officers"},{t:"Media"}]},
+     {link:"selects",t:"Reporting Formats"}]}]}},
+  {id:"ch8",label:"Ch.8",title:"Processing Performance Data",src:"Poister (2003), Ch.8",
+   tree:{t:"Performance Data Management System",c:[
+    {link:"protects",t:"Data",c:[{t:"Quality, integrity, accessibility :: within real needs and budget"}]},
+    {link:"aims for",t:"Goals of a Good System :: conditions a good data system should meet",c:[{t:"Safe, accessible data entry"},{t:"Minimal entry errors :: easy verification"},{t:"Integration with other data systems"},{t:"Cost-effectiveness"},{t:"Multiple reporting formats"},{t:"Adaptability"},{t:"Easy web integration"}]},
+    {link:"requires",t:"Six Design Decisions",c:[{t:"Data time frames"},{t:"Level of analysis"},{t:"Interface with other data systems"},{t:"Data entry sophistication"},{t:"Reporting formats and platforms"},{t:"Data safety"}]}]}}]},
+ {id:"topic-4",label:"Topic 4",title:"Linking Performance Management to Strategic Plan",chapters:[
+  {id:"ch9",label:"Ch.9",title:"Using Performance Measures to Support Strategic Planning and Management",src:"Poister (2003), Ch.9",
+   note:"Key questions\n(1) What performance measures are most useful for strategic planning and management?\n(2) How can they be used to advantage?",
+   tree:{t:"Performance Measurement System",c:[
+    {link:"is a critical element of",t:"Strategic Planning",c:[
+     {link:"means",t:"Formulating or updating the strategic agenda"},
+     {link:"has features",plain:true,bold:true,t:"Big-picture, values-based, externally focused, politically realistic, senior-led, candid about critical issues, action-oriented"},
+     {link:"follows",t:"Process (Fig. 9.2) :: mandates and mission → external and internal analysis → situation analysis → goals and objectives → strategies → feasibility → implementation → monitoring and evaluation",c:[
+      {link:"measures key in",t:"Internal analysis :: strengths and weaknesses of the organization and programs",c:[
+       {link:"measures",t:"Quality, productivity, effectiveness, satisfaction :: aspects of the “bottom line”; show trends",c:[{link:"e.g.",t:"American Red Cross FOCIS system"}]}]},
+      {link:"measures key in",t:"Ongoing monitoring :: maintains strategic “fit”",c:[
+       {link:"tracks",t:"Strategic directions, program effectiveness, environmental conditions :: implications for policies"}]},
+      {link:"measures key in",t:"Evaluation"}]}]},
+    {link:"is a critical element of",t:"Strategic Management",c:[
+     {link:"is",t:"Larger process :: develops objectives (plans), implements and evaluates strategic initiatives"},
+     {link:"integrates",t:"Budgeting, performance management, HR, program management :: major functions of public and nonprofit organizations"},
+     {link:"centers on",t:"Strategic Agenda",c:[
+      {link:"requires",t:"Agreement of key actors :: internal"},
+      {link:"requires",t:"Communication among constituencies :: external"}]},
+     {link:"requires",t:"Internal and external monitoring"},
+     {link:"tracks progress in (Fig. 9.3)",t:"Management areas around values, mission, vision :: e.g. customer/constituent interfaces, public relations, legislative agenda, performance measurement, administrative processes"}]},
+    {link:"uses",t:"Strategic Performance Measures",c:[
+     {link:"have",t:"Features",c:[
+      {t:"Big-picture, macro-level indicators :: overall perspective, long-term implications, major components"},
+      {t:"Longer time frames :: annual, semiannual, quarterly"}]},
+     {link:"rely mainly on",t:"Outcome Indicators :: strategic planning aims to maintain and improve organizational effectiveness",c:[
+      {link:"often track",t:"Effectiveness of services"},
+      {link:"may also focus on",t:"Other aspects",c:[
+       {link:"e.g.",plain:true,t:"Change in organizational structure, training programs (in strengthening employees’ skills)"}]},
+      {link:"actual cases",t:"Cases",c:[
+       {t:"State level :: Oregon Benchmarks, Florida Benchmarks, Minnesota Milestones, Texas Tomorrow"},
+       {t:"U.S. Department of Education :: mission → 4 goals → objectives → SMART indicators"},
+       {t:"PennDOT :: 8 focus areas → 13 high-level goals + 21 strategic objectives; internal capacity goals; cascaded scorecards reviewed quarterly by objective “owners”"}]}]},
+     {link:"also use",t:"Output Indicators :: often serve as proximate measures",c:[
+      {link:"matter early in",t:"Strategic change :: outcomes not yet visible, so outputs signal success",c:[
+       {link:"e.g.",t:"CDC STD Prevention Division (Fig. 9.5) :: outcome targets (incidence, prevalence) + system outputs of partners beyond CDC’s control"}]}]}]},
+    {link:"has",t:"System Characteristics",c:[
+     {link:"follows",t:"“What gets measured gets done” :: define success indicators for strategic goals"},
+     {link:"includes",t:"Fundamentally important outputs + outcomes"},
+     {link:"includes",t:"Emphasis on global measures :: may consist of “roll-ups”"},
+     {link:"includes",t:"Scaled, nominal, and qualitative indicators"},
+     {link:"includes",t:"Targets for key outcome indicators :: compare actual performance"},
+     {link:"includes",t:"Cascading measures to divisions :: multimission, multifunctional, highly decentralized agencies"}]}]}}]},
+ {id:"topic-5",label:"Topic 5",title:"Issues of Performance Budgeting",chapters:[
+  {id:"ch10",label:"Ch.10",title:"Incorporating Performance Measures into the Budgeting Process",src:"Poister (2003), Ch.10",
+   note:"Keyword: accountability\n— especially where resources and funds are widely dispersed\nFocus: issues in introducing performance-based budgeting systems",
+   tree:{t:"Performance-Based Budgeting (PBB)",fs:17,c:[
+    {link:"means",t:"Linking Funds to Results",c:[
+     {link:"shifts",t:"From line-item budgets to performance budgets :: item-focused, short-term, little explanation → long-term, results-focused"},
+     {link:"mandated by",t:"GPRA 1993, all states except Arkansas, Massachusetts, New York, etc.",c:[
+      {link:"why?",t:"Accountability and communication with citizens"}]},
+     {link:"names vary",t:"Results-based, performance-based, PB2 …",c:[
+      {link:"same essence",t:"Performance measures actively reflected in the budget process",c:[
+       {link:"by",t:"Identifying broad, outcome-oriented measures"},
+       {link:"by",t:"Connecting outcomes to activities and budgets"},
+       {link:"by",t:"Targeting performance and budget levels together"},
+       {link:"ultimately",t:"Integrating information on results and impacts into funding allocation decisions"}]}]}]},
+    {link:"differs from the past in",t:"Two Changes",c:[
+     {link:"1)",t:"Integration with other public management initiatives :: e.g. strategic planning; momentum → better understanding and support",c:[
+      {link:"with",t:"Non-linear philosophy :: recognizes the complexity of the budget process; performance data do not determine the budget"}]},
+     {link:"2)",t:"Technology advances :: much easier to manage performance data and link them with budget data"}]},
+    {link:"selects",t:"Appropriate Measures",c:[
+     {link:"reflect",t:"Big-picture measures :: as in strategic planning",c:[
+      {link:"i.e.",t:"Roll-up measures",c:[
+       {link:"meet",t:"GFOA criteria :: tied to goals and mission; measure results; comparable over time; measure efficiency and effectiveness; reliable, verifiable, understandable; reported internally and externally; used in decisions; limited in number and complexity"}]}]},
+     {link:"include",t:"Outputs :: show the workload performed"},
+     {link:"but most important",t:"Efficiency and effectiveness",c:[
+      {link:"why?",t:"Answer “how much output per input?” :: must include real outcomes, not only outputs"}]}]},
+    {link:"faces",t:"Three Challenges",c:[
+     {t:"Budget cycle :: much more limited view; 1-year (some 2-year) cycle, but outcomes take longer",c:[
+      {link:"alternative",t:"Intermediate outcomes and targets :: include context"}]},
+     {t:"Policymakers :: review many policies, with varied understanding",c:[
+      {link:"alternative",t:"Only key measures in the budget process :: detailed indicators managed by agencies (e.g. Florida PB2, Washington OFM)"}]},
+     {t:"Macro-level results :: pressure to reflect government policy goals vs. measures tied to the agency’s actual activities and results",c:[
+      {link:"alternative",t:"Interim measures :: related to the agency’s strategy and goals"}]}]},
+    {link:"integrates measures via",t:"Budget Document Models",c:[
+     {t:"Texas :: detailed, integrated combination of performance and budget figures",c:[
+      {link:"structure",t:"Mission → goals → strategies :: outcomes per goal; outputs and dollars per strategy side by side (Department of Agriculture)"}]},
+     {t:"Fairfax County, VA :: one document, separate tables; looser link to budget items than Texas",c:[
+      {link:"shows",t:"Use of overall measures in performance budgets :: 5-year actuals and estimates for output, efficiency, outcome, reviewed together"}]},
+     {t:"Florida and Washington :: separate performance ledger or submissions combined with the budget"}]},
+    {link:"is put in place through",t:"Implementation",c:[
+     {link:"often requires",t:"Starting performance measurement itself :: phased in through pilots (Florida PB2 DBPR schedule, 1997–2002)"},
+     {link:"uses",t:"Rewards and sanctions",c:[
+      {t:"Rewards :: gain sharing, savings shares (California, Florida, Georgia, Texas), commendations (Mississippi), incentives (Louisiana)"},
+      {t:"Sanctions :: only Florida and Texas specify consequences (Texas budget execution orders); most leave them undefined, which is easier and more realistic"}]},
+     {link:"trend",t:"Activity-based accounting :: tracks the costs of activities and services",c:[
+      {link:"yields",t:"Cost management information",c:[
+       {link:"used for",t:"Planning and control :: foundation for performance budgeting"}]}]}]},
+    {link:"serves",t:"Policymakers",c:[
+     {link:"question",t:"How to present performance data to policymakers?",c:[
+      {link:"answer",plain:true,t:"(1) A reasonable number of measures, (2) performance targets where possible, (3) explanatory information, (4) direct communication with decision makers"}]}]}]}}]},
+ {id:"topic-6",label:"Topic 6",title:"Use of Performance Information in HRM",chapters:[
+  {id:"ch10-2015",label:"Ch.10 (2015)",title:"Managing Employees, Programs, and Organizational Units",src:"Poister et al. (2015), Ch.10 · replaces Poister (2003) Ch.11 (near-identical content)",
+   note:"Key question\nHow can top management’s priorities reach the operating-level workforce? How can strategic management be facilitated? What kinds of performance management systems exist?\nKey: The performance of the whole organization depends on its human resources, programs, and divisions",
+   tree:{t:"Managing Employees, Programs & Units",c:[
+    {link:"requires",t:"Cascading",c:[
+     {link:"means",t:"Translating organization-wide measures :: to programs, support units, then teams or individuals"},
+     {link:"produces",t:"Alignment :: link strategic goals, measures, initiatives",c:[
+      {link:"e.g.",t:"Scorecards :: ownership of objectives and measures; recognition and rewards"}]}]},
+    {link:"uses",t:"Performance Management Systems",c:[
+     {link:"definition",t:"Large-scale processes for managing the work of people and units :: maximize effectiveness, improve organizational performance"},
+     {link:"role",t:"Collect, analyze, report performance data → key decision makers :: keeps the organization aligned with strategic imperatives"},
+     {link:"e.g.",plain:true,wide:true,t:"(1) MBO-type systems (individual managers and employees), (2) large government- or department-wide programs (CompStat in New York, CitiStat in Baltimore, federal PART under Bush), (3) performance monitoring systems"},
+     {link:"other tools",t:"Evidence-based practice, program evaluation"}]},
+    {t:"MBO",c:[
+     {link:"is",t:"Clarifies expectations for individuals’ work and evaluates performance accordingly :: used in the private sector for 50+ years",c:[
+      {link:"issue",t:"Drucker: useful in the private sector, doubtful in the public :: Wholey and others extended it to the public sector"}]},
+     {link:"spread",t:"Federal: Nixon administration :: widespread in state and local government"},
+     {link:"effective because",t:"Based on three elements of sound personnel management",c:[
+      {link:"=",plain:true,bold:true,t:"Goal setting, participative decision making, objective feedback (Rodgers & Hunter, 1992)"}]},
+     {link:"process",plain:true,wide:true,t:"(1) Set personal objectives with the supervisor, (2) action plans and resources, (3) monitor progress and adjust midcourse, (4) year-end appraisal"},
+     {link:"criticisms",plain:true,wide:true,t:"(1) Reluctance to tie pay to results beyond one’s control, (2) some organizational goals depend on uncontrollable environmental factors, (3) Marr (2009): pay-for-performance may be fundamentally hard in public and nonprofit organizations"},
+     {link:"desirable direction",plain:true,wide:true,t:"(1) Which individual objectives logically map to organizational objectives? → ownership, (2) develop fair systems, (3) how measures translate into rewards or penalties should rest on employee and manager input"}]},
+    {t:"Performance Monitoring",c:[
+     {link:"differs from MBO",plain:true,wide:true,t:"Focus on organizational units, not individuals; oriented to strategic, program, and operations management; goals often set unilaterally from past performance; measures of real outcomes, quality, customer service; continuing measures, rarely changed"},
+     {link:"in sum",t:"MBO is personalized and rooted in personnel systems :: monitoring spreads incentives over units, belongs to strategic, program, operations management, often centralized (OMB, state budget offices); hybrids are common"}]},
+    {link:"rely on",t:"Measures",c:[
+     {link:"MBO",t:"Outputs, immediate outcomes, quality, productivity :: indicators managers can control, since individuals hardly control end results"},
+     {link:"monitoring",t:"Real outcomes, efficiency, quality, customer satisfaction",c:[
+      {link:"feature",t:"Recurring phenomena tracked at regular intervals → stable measures, trend analysis :: collected and reported by assigned staff; the system is itself a measurement system"}]},
+     {link:"common condition",t:"Legitimacy",c:[
+      {link:"needs",plain:true,wide:true,t:"Managers and employees understand the measures, agree they fit, and trust the data; ownership through participation in design or persuasion afterward; data integrity for fair results"}]}]},
+    {t:"Similar Systems",c:[
+     {t:"CompStat :: NYPD, Bratton"},
+     {t:"Seoul OASIS (Mayor Oh Se-hoon) :: citizen ideas via web portal → online votes and blogger discussion → think-tank evaluation (cost-benefit) → recommendation → mayor decides in monthly televised sessions; builds trust and satisfaction"},
+     {t:"CitiStat :: Baltimore, 1999"}]},
+    {link:"tool",t:"Evidence-Based Practice",c:[
+     {link:"strength",t:"Choosing programs already shown to work :: secures performance and accountability in advance, reduces risk; offers solutions when monitoring reveals problems"},
+     {link:"criticism",plain:true,t:"Stifles innovation, homogenizes services across places, disagreement over what counts as evidence"},
+     {link:"caution",t:"A strategy or approach :: the outcome of choice is not universal; administrators’ discretion → subjective",c:[
+      {link:"process",t:"Like policy analysis :: values and criteria → search practices → collect evidence → adopt the highest expected outcome; bounded rationality"}]},
+     {link:"e.g.",t:"Oregon (SB 267, ORS 182.525) :: at least 75% of program funds on evidence-based programs; biennial reports tied to appropriations; implemented incrementally"}]},
+    {link:"tool",t:"Program Evaluation",c:[
+     {link:"is",t:"Assesses effectiveness and causality (attribution) :: at the end of the performance management cycle"},
+     {link:"flow",t:"Measurement answers “What happened?” :: evaluation answers “Why did these results occur?”"},
+     {link:"key difference",t:"Focuses on causality between the program and outcomes :: relies on evaluation methods and research designs → more cost and caution"},
+     {link:"integration helps",plain:true,bold:true,wide:true,t:"Validate measures and data quality, use measurement data in evaluation, statistically test the logic model’s program theory"},
+     {link:"conclusion",t:"Most effective when integrated with the strategic approach to performance management"}]}]}}]},
+ {id:"topic-7",label:"Topic 7",title:"Improving Public Services Performance, Monitoring, Benchmark, Contracting",chapters:[
+  {id:"ch12",label:"Ch.12",title:"Improving Quality, Productivity, and Customer Service",src:"Poister (2003), Ch.12",
+   tree:{t:"Performance Measures at the Operating Level",c:[
+    {link:"monitor",t:"Productivity",c:[
+     {link:"has",t:"Two Levels of Meaning",c:[
+      {link:"macro",t:"Overall performance :: efficiency + effectiveness + cost-effectiveness"},
+      {link:"micro",t:"Outputs relative to specific inputs :: more output-oriented"}]},
+     {link:"vs.",t:"Efficiency :: outputs ↔ dollar cost; productivity: outputs ↔ specific resources (labor, equipment) per unit of time",c:[
+      {link:"but",t:"The two are directly linked"}]},
+     {link:"is raised by",t:"Improvement Approaches :: productivity standards, training, streamlined processes, new technology, workplace design, alternative service delivery",c:[
+      {link:"tracked with",plain:true,t:"Typical measures: output volume, labor and equipment productivity, resource availability, equipment downtime, cycle time, workloads and caseloads, backlog, utilization rates"}]},
+     {link:"uses",t:"Output-Oriented Systems",c:[
+      {link:"with",t:"Standard hours :: convert varied outputs into a common unit (billable or task hours) ÷ production hours worked",c:[
+       {link:"also",t:"Aggregate productivity across functions :: not only individual activities"}]}]}]},
+    {link:"monitor",t:"Service Quality",c:[
+     {link:"has",plain:true,bold:true,t:"Dimensions: timeliness and waiting time, accuracy, thoroughness, reliability, fairness, accessibility and convenience, condition of facilities, safety and security, courtesy and professionalism"},
+     {link:"feature",t:"Quantifiable :: set acceptable standards and track the share of cases that meet them"}]},
+    {link:"support",t:"Quality and Productivity Improvement",c:[
+     {link:"rely on",t:"Quality and productivity indicators :: complementary; analyzed at the micro level",c:[
+      {link:"unlike",t:"Performance indicators :: overall, macro-level, observed annually"}]},
+     {link:"follow",t:"Conventional QI process :: identify customers and suppliers; analyze work processes with tools — detailed and frequent",c:[
+      {link:"e.g. tools",plain:true,t:"Brainstorming, nominal group technique, check sheets, histograms, flowcharts, run charts, scatter plots, fishbone diagrams"},
+      {link:"actual case",t:"SSA disability determination :: Southeast Region weekly report — close within 70 days, 95% initial accuracy, pending workload within 10 weeks"}]},
+     {link:"drawback",t:"Not very useful for strategic planning or policy decisions"}]},
+    {link:"monitor",t:"Customer Satisfaction"}]}},
+  {id:"ch13",label:"Ch.13",title:"Using Comparative Measures to Benchmark Performance",src:"Poister (2003), Ch.13",
+   note:"Trend toward results-oriented management\n→ compare actual performance with targets and standards\n→ use **external comparisons**\n↑\ndriven by accountability and efforts to improve performance",
+   tree:{t:"Benchmarking Performance",c:[
+    {link:"has",t:"Types in the Public Sector",c:[
+     {link:"type 1",t:"Corporate-style (best practices) :: focus on a specific service delivery process; study and adopt it from high-performing “benchmarking partners”",c:[
+      {link:"caution",t:"Not external benchmarking :: Oregon and Florida Benchmarks, Minnesota Milestones",c:[
+       {link:"why?",t:"No direct comparison with similar measures of comparable jurisdictions"}]}]},
+     {link:"type 2",t:"Statistical benchmarking :: same measures collected from many similar organizations; approaches the whole agency or program → surface-level, comprehensive"},
+     {link:"by perspective",t:"Internal or external benchmarking"}]},
+    {link:"focuses on",t:"Statistical Benchmarking",c:[
+     {link:"arises",t:"Voluntarily or by mandate"},
+     {link:"aims to",plain:true,bold:true,t:"(1) Find where one stands in the public sector, (2) set challenging but feasible targets, (3) find star performers and learn leading-edge practices"},
+     {link:"follows",t:"Four Steps",c:[
+      {t:"(1) Select measures",c:[{link:"caution",t:"Use standardized indicators, not raw numbers"}]},
+      {t:"(2) Define operational indicators and uniform procedures precisely :: central computation is also an option"},
+      {t:"(3) Collect and report periodically (annually) :: spot checks and audits"},
+      {t:"(4) Use the data :: assess, set targets, identify leaders"}]}]},
+    {link:"faces",t:"Problems and Challenges",c:[
+     {t:"Availability of data :: reliance on readily available data → unsuited to outcome and satisfaction measures; new procedures cost money and time",c:[
+      {link:"or",t:"Higher-level agency requires new data collection :: e.g. PennDOT mandated passenger surveys"}]},
+     {t:"Reliability of comparative data :: requires (1) standardized instruments, (2) uniform data collection procedures, (3) outside data auditors",c:[
+      {link:"must ensure",t:"Consistency :: e.g. the same instrument across jurisdictions and programs (National Assessment of Educational Progress)"}]},
+     {t:"Variation in operating conditions"}]},
+    {link:"improves comparisons via",t:"Strategies for Contextual Differences",c:[
+     {t:"Explanatory variables :: add context in comment fields"},
+     {t:"Peer groups :: compare only with a few agencies in similar conditions"},
+     {t:"Recalibrated measures :: use environmental variables (rare in practice)"},
+     {t:"Adjusted performance measures :: develop a regression model, then compute residuals",c:[
+      {link:"valid only if",t:"Contextual variables are appropriate :: inappropriate ones can distort the data even more"}]}]}]}}]},
+ {id:"topic-8",label:"Topic 8",title:"Performance Management and Citizen Participation",chapters:[
+  {id:"ch13-2015",label:"Ch.13 (2015)",title:"Soliciting Stakeholder Feedback",src:"Poister, Aristigueta & Hall (2015), Ch.13",
+   note:"Key question\nWho are the stakeholders of a public agency or program, and how are they identified?\nWhy does their feedback matter, and what measures should be used?",
+   tree:{t:"Stakeholder Feedback",c:[
+    {t:"The Public",c:[
+     {link:"shift",t:"Citizen participation → public engagement, stakeholder involvement"},
+     {link:"roles (Thomas, 2013)",t:"Three Roles",c:[
+      {t:"Customers :: receive specific services (e.g. garbage pickup, driver’s licenses, public health clinics)"},
+      {t:"Partners :: coproduce services with managers; individuals work with government (sorting recyclables)"},
+      {t:"Citizens :: the most important role; discuss what services to provide and how to use government authority"}]},
+     {link:"so",t:"Public managers deal with several roles at once"}]},
+    {t:"Other Stakeholders",c:[
+     {link:"include",plain:true,wide:true,t:"Governing bodies (legislatures, councils, nonprofit boards), central executives, regulatory agencies, other agencies and jurisdictions in networks, grantees, contractors, service providers, funders, business groups, civic and neighborhood associations, interest groups"}]},
+    {link:"identified by",t:"Stakeholder Audit",c:[
+     {link:"source",t:"Thomas & Poister (2011)"},
+     {link:"three tasks",plain:true,wide:true,t:"(1) Define the agency’s stakeholder universe, (2) define what information is missing on each, (3) prioritize those needs by urgency"},
+     {link:"method",t:"Snowball interviews of agency staff :: stakeholders themselves may also be interviewed"},
+     {link:"benefit 1",t:"A map of the full range of stakeholders",c:[
+      {link:"why?",t:"Most agencies work with several stakeholder groups at once"}]},
+     {link:"benefit 2",t:"Recommends only limited stakeholder involvement and information gathering"}]},
+    {link:"solicits",t:"Customer Feedback",c:[
+     {link:"channels",plain:true,wide:true,t:"Advisory groups, customer councils, focus groups, complaint systems, customer surveys, response cards, websites, social media"},
+     {link:"ongoing monitoring",t:"Complaints, surveys, response cards",c:[
+      {link:"show",t:"Negative feedback shows how complaints and problems change over time :: customer satisfaction trends can be tracked too"}]},
+     {link:"customer service",t:"Feedback on service delivery processes :: for overall quality improvement",c:[
+      {link:"focuses on",t:"Detailed, individual parts of the process"}]},
+     {link:"e.g.",t:"Grade DC (Washington, DC) :: innovative analytic tool — website + social media feedback → agency grades, monthly reports"}]},
+    {link:"solicits",t:"Partner & Other Stakeholder Feedback",c:[
+     {link:"e.g.",t:"GDOT 360-degree assessment :: customers, partners (consultants, contractors), local officials, state legislators, employees as internal customers"},
+     {link:"view",t:"Agencies should take a multiple-indicator approach in any case"}]},
+    {link:"analyzes",t:"Analyzing Stakeholder Feedback",c:[
+     {t:"Quality-importance matrixes"},
+     {t:"Customer satisfaction and objective measures"},
+     {t:"Expectations, satisfaction, confirmation/disconfirmation"}]},
+    {t:"Stakeholders as Citizens & Partners"},
+    {t:"E-Government"},
+    {link:"measures",t:"Stakeholder Engagement",c:[
+     {link:"define",t:"Goals and measures for participation :: to judge whether engagement succeeded",c:[
+      {link:"criteria",t:"Process criteria (implementation), impact criteria (effects on decisions)"}]},
+     {link:"combine",t:"Different types of outcomes",c:[
+      {link:"(1) types",plain:true,t:"Process-oriented (trust, diversity), content-oriented (safety, environment), user-oriented (participant satisfaction)"},
+      {link:"(2) units",plain:true,t:"Individual, group, community"},
+      {link:"levels",plain:true,t:"Beginning, intermediate, end outcomes"}]}]}]}},
+  {id:"ch15-2015",label:"Ch.15 (2015)",title:"Designing and Implementing Effective Management Systems",src:"Poister, Aristigueta & Hall (2015), Ch.15",
+   note:"Key question\nHow should the design and implementation of a performance management system be managed?\nHow can its limits be overcome?",
+   tree:{t:"Effective Performance Management Systems",c:[
+    {t:"Does It Work?",c:[
+     {link:"celebrated cases",t:"CompStat, CitiStat, North Carolina municipal benchmarking"},
+     {link:"but",t:"Evidence is rare and vague (Ammons & Rivenbark, 2008) :: quantitative results mixed — only 4 of 8 studies positive"}]},
+    {link:"requires",t:"Wholey’s 3 Elements (1999)",c:[
+     {t:"(1) Agreement of key stakeholders on mission, goals, strategies :: through strategic planning",c:[
+      {link:"because",t:"Goal setting motivates → focus on priorities, outcomes, results → better performance"}]},
+     {t:"(2) Measurement system of sufficient quality :: balance data cost against complete, accurate, consistent data; valid and reliable measures",c:[
+      {link:"hard when",plain:true,t:"Vague objectives, heavy reliance on secondary data, high cost, time lags, etc."}]},
+     {t:"(3) Use of performance information"}]},
+    {link:"aims at",t:"Program Improvement",c:[
+     {link:"Behn",t:"Improvement is the core of 8 purposes :: evaluate, control, budget, motivate, promote, celebrate, learn are means to improve"},
+     {link:"supported by",t:"Incentives"}]},
+    {link:"faces",t:"Barriers",c:[
+     {t:"Embedding the system in the organization is harder than the technical challenges"},
+     {t:"Moynihan (2009) :: passive, political, or perverse use instead of purposeful use"}]},
+    {link:"needs",t:"Elements of Success",c:[
+     {link:"e.g.",plain:true,wide:true,t:"Leadership, a conceptual framework, communication and stakeholder participation, measures developed by the program with input from upper management and citizens, etc."},
+     {link:"so managers should",plain:true,bold:true,wide:true,t:"(1) Secure strong leadership and support, (2) follow a deliberate process, (3) use project management tools"}]},
+    {link:"builds",t:"Stakeholder Involvement",c:[
+     {link:"advantages",t:"(1) Raise issues and suggest alternatives, (2) support for the system :: ownership",c:[
+      {link:"so",t:"Form a working group from the start",c:[
+       {link:"include",t:"Top manager, agency head, subunit managers and staff, experts, etc."}]}]}]},
+    {link:"follows",t:"Deliberate Process",c:[
+     {link:"13 steps",plain:true,wide:true,t:"Clarify purpose → assess readiness → identify external stakeholders → organize the process → purposes and parameters → components and criteria → define and select indicators → data collection → system design → pilot (optional) → full implementation → use, modify, evaluate → share results"},
+     {link:"most important",t:"Step 1: clarify purpose and scope",c:[
+      {link:"why?",t:"Disciplines the whole process :: efficient and effective"}]}]},
+    {link:"uses",t:"Project Management",c:[
+     {link:"takes",t:"Usually 1–2 years :: complex systems 3–4 years"},
+     {link:"deliverables",plain:true,wide:true,t:"Scope and purpose, description of criteria, measure definitions and components, documented data procedures, quality and integrity plan, reporting plan, prototype formats, software and hardware, responsibilities, full-scale implementation plan"}]},
+    {link:"extends to",t:"Networks & Collaborations",c:[
+     {link:"four uses",t:"Service implementation, information diffusion, problem solving, community capacity building :: Milward & Provan (2006)",c:[
+      {link:"GAO (2014)",plain:true,wide:true,t:"Key considerations: clearly defined outcomes, ways to monitor accountability, leadership, funding and staffing of the collaboration"}]}]},
+    {link:"applies",t:"Strategies for Success",c:[
+     {t:"Implementation is shaped strongly by political and cultural factors :: de Lancer Julnes & Holzer (2001)"},
+     {t:"Productive use :: higher-order measures (outcomes, efficiency), openness to comparison, measures built into management systems"},
+     {t:"Usefulness of information :: strategic framework first, purpose, logic models, results-driven, periodic review of measures, etc."},
+     {t:"Resources :: realistic timelines, know the full cost, use existing data where possible, etc."},
+     {t:"Use :: clear purpose, few measures, simple presentation, emphasize comparisons, etc."},
+     {t:"Secure stakeholder buy-in"},
+     {t:"Avoid or overcome internal resistance"},
+     {t:"Goal displacement and gaming :: balance measures, install quality assurance, impose sanctions"},
+     {t:"System abuse :: watch for misuse; use constructively until sanctions are clearly needed; treat measures as descriptive"}]}]}}]},
+ {id:"topic-9",label:"Topic 9",title:"Practices of Performance Management and Measurement across Countries",chapters:[
+  {id:"park3",label:"Park Ch.3",title:"Performance Management Systems in the World",src:"Park (2013), Ch.3",
+   tree:{t:"Performance Management Systems in the World",c:[
+    {t:"United States",c:[
+     {link:"history",plain:true,wide:true,t:"Hoover Commission performance budget (1949) → PPBS (1965) → MBO (1973) → ZBB (1977) → GPRA (1993) → Reports Consolidation Act (2000) → PMA and PART (Bush) → new system (Obama, 2009)"},
+     {link:"institutions",plain:true,wide:true,t:"Congress (power of the purse), OMB (reviews budgets for the President), GAO (audits), CBO (1974, supports Congress)"},
+     {link:"law",t:"GPRA (1993) :: starting point of the performance budgeting system",c:[
+      {t:"(1) Strategic plan :: 5-year; revised at least every 3 years; consultation with Congress and stakeholders"},
+      {t:"(2) Annual performance plan :: measurable indicators; target levels for the year"},
+      {t:"(3) Annual performance report :: targets vs. measured performance, reasons for shortfalls, improvement plans"}]},
+     {link:"tool",t:"Performance Improvement Initiative (PII)",c:[
+      {link:"goal",t:"Most cost-effective results"},
+      {link:"concept",t:"OMB and agencies find low-performing programs :: and shift resources to effective ones"},
+      {link:"criteria",t:"(1) Improvement in program results, (2) degree of budget–performance linkage"}]},
+     {link:"tool",t:"Program Assessment Rating Tool (PART)",c:[
+      {link:"structure",t:"25 common questions :: + up to 20 additional questions by program type",c:[
+       {link:"categories",plain:true,wide:true,bold:true,t:"Purpose and design 20%, strategic planning 10%, management 20%, results and accountability 50%"}]},
+      {link:"strength",t:"Better performance and transparency :: the assessment itself was transparent"},
+      {link:"weakness",t:"Ineffective feedback",c:[
+       {link:"why?",plain:true,wide:true,t:"Ex-post assessment of performance, hard to link budget allocation with actual performance, congressional indifference"}]}]},
+     {link:"actors",t:"Performance Improvement Officers :: Executive Order 13450 (2007); Performance Improvement Council"},
+     {link:"tool",t:"Crosscutting",c:[
+      {link:"goal",t:"Review similar programs within and across agencies :: find best practices and common indicators"},
+      {link:"methods",t:"(1) Internal: programs of one agency, (2) external: programs of different agencies"}]},
+     {link:"limits",t:"Bush administration system :: indirect, lagged link (results reach next year’s budget); political factors",c:[
+      {link:"→ Obama’s improvements",plain:true,wide:true,t:"3–8 High Priority Performance Goals per agency within 24 months, quarterly reviews, performance.gov, in-depth evaluation of ongoing programs, cost-benefit analysis, workforce capacity building"}]}]},
+    {t:"United Kingdom",c:[
+     {link:"history",plain:true,wide:true,t:"PPBS influence (1960s) → CPRS (1971) → Efficiency Strategy and FMI (1980) → National Audit Act (1983) → Next Steps Initiative (1988) → Citizen’s Charter (1991) → Spending Review (from 1998) → PSA (1998) / Freedom of Information Act 2000 → Comprehensive Performance Assessment (2002), Capability Review"},
+     {link:"fiscal rules",plain:true,wide:true,t:"Golden Rule and Sustainable Investment Rule, 3-year DEL with end-year flexibility, AME for volatile spending, TME = DEL + AME, resource accounting and budgeting"},
+     {link:"tool",t:"Public Service Agreements (PSA) :: 3-year agreements on departmental activities",c:[
+      {link:"role",t:"Set targets for public spending programs :: departments’ strategic objectives + performance targets of their programs"},
+      {link:"change",t:"Simpler framework :: shift from process to results"}]},
+     {link:"institutions",plain:true,wide:true,t:"Cabinet Office, Strategy Unit, Delivery Unit, HM Treasury (spending reviews, departmental and cross-departmental reviews), departmental evaluation units, independent NAO (validates performance data systems, 5 levels)"}]},
+    {t:"Australia",c:[
+     {link:"history",t:"Budget reform from 1983 :: influenced by economic stagnation and New Zealand’s public sector reform"},
+     {link:"legal basis of current system",t:"Fiscal reform launched by the National Commission of Audit (1996)"},
+     {link:"key features",t:"Strong legal basis",c:[
+      {link:"with",plain:true,wide:true,t:"Accrual accounting, medium-term (3-year) fiscal plans, independent ANAO monitoring, outcomes and outputs framework"},
+      {link:"so",t:"Parliament appropriates by outcome :: Portfolio Budget Statements carry performance information"}]},
+     {link:"key actors",plain:true,wide:true,t:"DOFA (guidelines, Strategic Review Unit 2006), ANAO (performance audits for Parliament), Parliament"}]},
+    {t:"Japan",c:[
+     {link:"background",t:"Post-bubble long stagnation",c:[
+      {link:"first legal basis",t:"Central Government Reform Act (1998)",c:[
+       {link:"in earnest",t:"Policy Evaluation Act (2001)"}]}]},
+     {link:"follows",t:"Standard Guideline for Policy Evaluation :: PDCA cycle",c:[
+      {link:"purposes",plain:true,wide:true,t:"Better administrative services, outcome orientation, accountability"}]},
+     {link:"evaluates",plain:true,wide:true,t:"Schematic policy, action policy, action plan"},
+     {link:"uses",t:"Three Methods",c:[
+      {t:"Program evaluation :: ex-ante, interim, ex-post"},
+      {t:"Result evaluation :: actual vs. target, preferably outcome indicators"},
+      {t:"Comprehensive evaluation :: programs well after launch; analyzes problems and causes"}]},
+     {link:"institutions",t:"Who Evaluates",c:[
+      {t:"Ministries :: self-evaluation; basic and implementation plans every 3–5 years"},
+      {t:"MIAC :: overall management; reviews procedures and results",c:[
+       {link:"criteria",plain:true,wide:true,bold:true,t:"Necessity, efficiency, effectiveness, fairness, priority"}]},
+      {t:"Board of Audit :: independent"}]}]}]}},
+  {id:"park4",label:"Park Ch.4",title:"Performance Management System of Budgetary Programs in Korea",src:"Park (2013), Ch.4",
+   tree:{t:"Korea’s Budgetary Program PM System",c:[
+    {t:"History",c:[
+     {link:"stage 1",t:"Pilot (1999–2002) :: modified GPRA, only for major programs over USD 1 million"},
+     {link:"→ stage 2",t:"PGM (2003) :: modified performance monitoring",c:[
+      {link:"core of",plain:true,wide:true,t:"Four Major Fiscal Reforms: National Fiscal Management Plan (5-year), top-down budgeting (autonomy within ministry ceilings), performance management (accountability for autonomy), digital budget and accounting system"}]},
+     {link:"→ stage 3",t:"SABP (2005) :: modified PART-based review; one-third of programs reviewed each year",c:[
+      {link:"significance",t:"Accountability of ministries, explicit performance–budget link :: complements PGM"}]},
+     {link:"→ stage 4",t:"IEBP (2006) :: external experts; comprehensive analysis of effectiveness, relevance, efficiency"}]},
+    {t:"Performance Goal Management (PGM)",c:[
+     {link:"is",t:"Korean performance monitoring :: modeled on GPRA"},
+     {link:"requires",t:"Budget request + next-year performance plan + previous-year performance report :: all central government offices"},
+     {link:"legal basis",t:"National Finance Act (2007), National Accounting Act (2009)"},
+     {link:"performance plan (blueprint)",t:"Mission → vision → strategic goals → performance goals → tasks → indicators :: outcome indicators preferred"},
+     {link:"limits",plain:true,wide:true,t:"(1) Need for appropriate target levels (targets rise every year because budgets are tied to them), (2) little involvement of program staff, (3) reliability of performance information, (4) weak use, (5) little information exchange across ministries"}]},
+    {t:"Self-Assessment (SABP)",c:[
+     {link:"is",t:"Korean PART :: about one-third of programs a year, self-assessed by ministries with MOSF checklists"},
+     {link:"purposes",plain:true,wide:true,t:"Accountability for top-down budgeting autonomy, complement PGM, part of the integrated government performance evaluation framework"},
+     {link:"structural limit",t:"Internal assessment :: may be optimistic about its own performance",c:[
+      {link:"remedy",t:"New assessment guidelines published every year"}]},
+     {link:"limits",plain:true,wide:true,t:"(1) Limited technical capacity and data, (2) job rotation blocks expertise, (3) culture unused to evaluation"}]},
+    {t:"In-Depth Evaluation (IEBP)",c:[
+     {link:"nature",t:"In-depth :: only for a few selected programs"},
+     {link:"legal basis",t:"National Finance Act Enforcement Decree, Art. 3"},
+     {link:"procedure",t:"Step 1: Select about 10 programs a year :: central government offices + KDI",c:[
+      {link:"criteria",plain:true,wide:true,t:"Problems found in SABP, duplication or waste, rapid budget growth, MOSF minister’s judgment"}]},
+     {link:"procedure",t:"Step 2: Evaluation task force :: government representatives + officials + small external team; KDI PIMAC supports administration; final reports separate findings from recommendations"},
+     {link:"core structure",plain:true,bold:true,wide:true,t:"5 criteria: relevance, effectiveness, efficiency, utility, sustainability"},
+     {link:"limits",plain:true,wide:true,t:"Limited available data, no control groups, passive ministries, overly ambitious program-group evaluation"}]},
+    {link:"teaches",t:"Lessons",c:[
+     {t:"Systemic approach :: three complementary layers of rising complexity and cost (PGM → SABP → IEBP), introduced in sequence"},
+     {t:"Link performance explicitly to the budget",c:[
+      {link:"with",t:"Incentive-compatible structure + credibility through law"}]},
+     {t:"Win program offices’ support :: education, transparency, participation"},
+     {t:"Build technical and administrative support :: manuals, checklists (simpler, standardized assessment), external institutions"}]}]}}]}];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tint=(hex,k)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*k);return `rgb(${m(r)},${m(g)},${m(b)})`};
+const nav=document.getElementById("topics"),view=document.getElementById("view");
+let cur=TOPICS[0],ch=0,open=new Set(),fresh=new Set();
+function wrap(t,max){const w=t.split(" "),out=[];let l="";for(const x of w){if((l+" "+x).trim().length>max&&l){out.push(l);l=x}else l=(l+" "+x).trim()}if(l)out.push(l);return out}
+function circleText(x,y,r,t,size,color,fixed){
+ let lines;
+ if(fixed){size=fixed;lines=wrap(t,Math.floor(r*1.8/(size*.52)))}
+ else for(;;){lines=wrap(t,Math.max(6,Math.floor(r*1.55/(size*.56))));
+  const wmax=Math.max(...lines.map(l=>l.length))*size*.56,hmax=lines.length*size*1.2;
+  if((wmax<=r*1.6&&hmax<=r*1.3)||size<=12)break;size-=1}
+ const lh=size*1.2,y0=y-(lines.length-1)*lh/2;
+ return `<text x="${x}" y="${y0}" text-anchor="middle" dominant-baseline="middle" font-size="${size}" font-weight="700" fill="${color}">${lines.map((l,i)=>`<tspan x="${x}" y="${(y0+i*lh).toFixed(1)}">${esc(l)}</tspan>`).join("")}</text>`}
+const bez=(x1,y1,x2,y2,t)=>{const mx=(x1+x2)/2,u=1-t;return [u*u*u*x1+3*u*u*t*mx+3*u*t*t*mx+t*t*t*x2,u*u*u*y1+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y2]};
+const curve=(x1,y1,x2,y2)=>{const mx=(x1+x2)/2;return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+function toTree(c){
+ if(c.tree)return c.tree;
+ return {t:c.root,c:c.branches.map(([link,t,ll,leaves])=>({link,t,c:leaves.map(l=>({link:ll,t:l}))}))};
+}
+function prep(n,id,depth,ci){
+ const [t,d]=n.t.split(" :: ");n.id=id;n.title=t;n.d=d||"";n.depth=depth;n.ci=ci;n.kids=n.c||[];
+ n.kids.forEach((k,i)=>prep(k,id+"."+i,depth+1,depth===0?i:ci));return n}
+function size(n){
+ if(n.depth===0){n.w=184;n.h=184;return}
+ if(n.depth===1){n.w=124;n.h=124;return}
+ const kw=n.title.length*7.9,dw=n.d.length*6.9;
+ if(n.kids.length){const tw=Math.max(kw+(n.d?0:0),dw)+56;n.w=Math.min(Math.max(300,kw+56),Math.max(120,tw));n.lines=wrap(n.d,Math.floor((n.w-44)/6.9));n.h=n.d?40+n.lines.length*17:44;return}
+ if(n.plain){n.lines=wrap(n.title,n.wide?Math.min(80,Math.max(40,Math.ceil(n.title.length/3)+6)):(n.bold?40:36));n.w=Math.max(...n.lines.map(l=>l.length))*(n.bold?7.8:7.1)+32;n.h=16+n.lines.length*19;return}
+ const one=n.d?kw+dw+50:kw+32;
+ if(!n.d||one<=520){n.w=Math.max(90,one);n.two=false;n.h=38}else{n.w=Math.min(520,Math.max(kw,dw)+32);n.lines=wrap(n.d,Math.floor((n.w-32)/6.9));n.two=true;n.h=24+n.lines.length*18+6}
+}
+function visible(n,f){f(n);if(open.has(n.id))n.kids.forEach(k=>visible(k,f))}
+function layoutY(n,top){
+ const kids=open.has(n.id)?n.kids:[];
+ if(!kids.length){n.y=top+n.h/2;return n.h}
+ let y=top,G=n.depth===0?26:14;
+ kids.forEach((k,i)=>{y+=layoutY(k,y)+(i<kids.length-1?G:0)});
+ const span=y-top;
+ n.y=(kids[0].y+kids[kids.length-1].y)/2;
+ if(span<n.h){const sh=(n.h-span)/2;visible(n,m=>{if(m!==n)m.y+=sh});n.y=top+n.h/2;return n.h}
+ return span;
+}
+function mapSVG(c){
+ const root=prep(JSON.parse(JSON.stringify(toTree(c))),"r",0,0);
+ const all=[];visible(root,n=>{size(n);all.push(n)});
+ const H0=layoutY(root,30);
+ all.forEach(n=>n.kids.forEach(k=>k.parent=n));
+ const gapFor=k=>Math.max(70,(k.link?k.link.length*6.8+16:0)+46);
+ all.forEach(n=>{if(n.depth===0){n.x=30;return}
+  const sib=open.has(n.parent.id)?n.parent.kids:[n];
+  const g=Math.max(...sib.map(gapFor)),base=n.parent.x+n.parent.w+g;
+  n.x=n.depth===1?base+(124-n.w)/2:base});
+ const nl=[];let ny=0;
+ let pend=0,prevArrow=false;
+ if(c.note)c.note.split("\n").forEach((raw,pi)=>{
+   if(!raw.trim()){pend+=17;return}
+   let plain="",B=[],on=false;for(let i=0;i<raw.length;i++){if(raw.startsWith("**",i)){on=!on;i++;continue}plain+=raw[i];B.push(on)}
+   if(pi===0&&plain.length<=20)B=B.map(()=>true);else{const k=plain.indexOf(":");if(k>=0&&k<32)for(let i=0;i<=k;i++)B[i]=true}
+   let cur=0;wrap(plain,30).forEach((l,li)=>{const off=plain.indexOf(l,cur);cur=off+l.length;
+     const segs=[];for(let i=0;i<l.length;i++){const b=B[off+i]||false,big=l[i]==="↑";const last=segs[segs.length-1];
+       if(last&&last.b===b&&!big&&!last.big)last.t+=l[i];else segs.push({t:l[i],b,big})}
+     nl.push({segs,gap:li===0?(pend||(pi>0&&!/^[—→←↑]/.test(plain)&&!prevArrow?8:0)):0});if(li===0)pend=0});prevArrow=/^[↑↓]$/.test(plain)});
+ let yy=root.y+92+28;const rows=nl.map(o=>{yy+=o.gap;const r={...o,y:yy};yy+=19;return r});
+ const W=Math.max(...all.map(n=>n.x+n.w))+30,H=Math.max(H0+60,root.h+60,nl.length?yy+24:0);
+ let back="",labels="",front="";
+ if(rows.length)front+=`<text class="rootnote" font-size="13.5" fill="#6B7266" text-anchor="middle">${rows.map(r=>`<tspan x="${root.x+92}" y="${r.y.toFixed(1)}">${r.segs.map(g=>g.big?`<tspan font-weight="900" font-size="18" fill="#4F5A4B">${esc(g.t)}</tspan>`:g.b?`<tspan font-weight="700" fill="#4F5A4B">${esc(g.t)}</tspan>`:esc(g.t)).join("")}</tspan>`).join("")}</text>`;
+ all.forEach(n=>{
+  const C=COLORS[n.ci%COLORS.length];
+  if(n.depth>0){
+   const p=n.parent,x1=p.x+p.w,y1=p.y,x2=n.x-3,y2=n.y,col=n.depth===1?"#4B5842":(C.s||C.k);
+   back+=`<path d="${curve(x1,y1,x2,y2)}" fill="none" stroke="${col}" stroke-width="${n.depth===1?2:1.6}" marker-end="url(#ah${n.depth===1?0:n.ci%COLORS.length+1})" class="${fresh.has(p.id)?"pop":""}"/>`;
+   if(n.link){const [lx,ly]=bez(x1,y1,x2,y2,.62),w=n.link.length*6.6+12;
+    labels+=`<g class="${fresh.has(p.id)?"pop":""}"><rect class="labbg" x="${(lx-w/2).toFixed(1)}" y="${(ly-10).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="4"/><text class="lab" x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle">${esc(n.link)}</text></g>`}
+  }
+  n.kids.forEach(k=>k.parent=n);
+  const has=n.kids.length>0,isOpen=open.has(n.id),anim=n.parent&&fresh.has(n.parent.id)?" pop":"";
+  const btn=has?` tabindex="0" role="button" aria-expanded="${isOpen}" aria-label="${esc(n.title)}, ${isOpen?"hide":"show"} details" data-id="${n.id}"`:"";
+  if(n.depth===0){
+   front+=`<g class="node"${btn}><circle cx="${n.x+92}" cy="${n.y}" r="92" fill="var(--core)"/>${circleText(n.x+92,n.y,92,n.title,20,"#1E2019",n.fs)}</g>`;
+  }else if(n.depth===1){
+   const cx=n.x+62,cy=n.y;
+   front+=`<g class="node${anim}"${btn}><circle cx="${cx}" cy="${cy}" r="62" fill="${C.f}"${C.s?` stroke="${C.s}" stroke-width="2"`:""}/>${circleText(cx,cy,62,n.title,14.5,C.t)}${has?`<circle cx="${cx+50}" cy="${cy-48}" r="11" fill="#FFFFFF" stroke="${C.s||C.k}" stroke-width="2"/><text x="${cx+50}" y="${cy-43.5}" text-anchor="middle" font-size="13" font-weight="900" fill="#1E2019">${isOpen?"−":"+"}</text>`:""}</g>`;
+  }else if(has){
+   const y=n.y-n.h/2;
+   front+=`<g class="node${anim}"${btn}><rect x="${n.x}" y="${y}" width="${n.w}" height="${n.h}" rx="12" fill="${C.f}" fill-opacity=".35" stroke="${C.s||C.k}" stroke-width="1.8"/><text x="${n.x+14}" y="${y+26}" font-size="14.5" font-weight="700" fill="${C.k}">${esc(n.title)}</text>${n.d?n.lines.map((l,i)=>`<text x="${n.x+14}" y="${y+46+i*17}" font-size="13" fill="#4F5A4B">${esc(l)}</text>`).join(""):""}<text x="${n.x+n.w-16}" y="${y+26}" text-anchor="middle" font-size="15" font-weight="900" fill="#1E2019">${isOpen?"−":"+"}</text></g>`;
+  }else if(n.plain){
+   const y=n.y-n.h/2;
+   front+=`<g class="${anim.trim()}"><rect x="${n.x}" y="${y}" width="${n.w}" height="${n.h}" rx="14" fill="#FFFFFF" stroke="${C.s||C.k}" stroke-width="1.5"/>${n.lines.map((l,i)=>`<text x="${n.x+16}" y="${y+22+i*19}" font-size="14"${n.bold?' font-weight="700"':""} fill="${C.k}">${esc(l)}</text>`).join("")}</g>`;
+ }else{
+   const y=n.y-n.h/2,k=`<tspan font-weight="700" fill="${C.k}">${esc(n.title)}</tspan>`;
+   const txt=n.two?`<text x="${n.x+16}" y="${y+22}" font-size="14">${k}</text>${n.lines.map((l,i)=>`<text x="${n.x+16}" y="${y+42+i*18}" font-size="13.5" fill="#4F5A4B">${esc(l)}</text>`).join("")}`
+     :`<text x="${n.x+16}" y="${n.y+5}" font-size="14">${k}${n.d?`<tspan fill="#4F5A4B">  —  ${esc(n.d)}</tspan>`:""}</text>`;
+   front+=`<g class="${anim.trim()}"><rect x="${n.x}" y="${y}" width="${n.w}" height="${n.h}" rx="${n.two?14:19}" fill="#FFFFFF" stroke="${C.s||C.k}" stroke-width="1.5"/>${txt}</g>`;
+  }
+ });
+ fresh=new Set();
+ const marks=[`<marker id="ah0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#4B5842"/></marker>`].concat(COLORS.map((C,i)=>`<marker id="ah${i+1}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${C.s||C.k}"/></marker>`)).join("");
+ return `<svg viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" style="width:${Math.ceil(W)}px;min-width:0" role="img" aria-label="Concept map: ${esc(root.title)}"><defs>${marks}</defs>${back}${labels}${front}</svg>`;
+}
+function allIds(n,id,out){if(n.c&&n.c.length){out.push(id);n.c.forEach((k,i)=>allIds(k,id+"."+i,out))}return out}
+function apply(focus){
+ const board=view.querySelector(".board");if(!board)return;
+ board.innerHTML=mapSVG(cur.chapters[ch]);
+ if(focus){const el=board.querySelector(`[data-id="${focus}"]`);el&&el.focus()}
+}
+function renderNav(){nav.innerHTML=TOPICS.map(t=>`<button type="button" class="pill" data-t="${t.id}" aria-current="${t===cur}" ${t.chapters?"":"disabled"}>${esc(t.label)}</button>`).join("")}
+function renderView(){
+ if(!cur.chapters){view.innerHTML=`<div class="soon"><h2>${esc(cur.label)} · ${esc(cur.title)}</h2><p>Map coming soon.</p></div>`;return}
+ const c=cur.chapters[ch];
+ view.innerHTML=`<div class="bar"><div class="grp">${cur.chapters.map((x,i)=>`<button type="button" class="pill" data-ch="${i}" aria-pressed="${i===ch}">${esc(x.label)}</button>`).join("")}</div>
+ <div class="grp"><button type="button" class="pill" id="all">Expand all</button><button type="button" class="pill" id="none">Collapse all</button></div></div>
+ <h2>${esc(cur.label)} · ${esc(c.title)}</h2><p class="src">${esc(c.src)}</p>
+ <p class="hint">Click the yellow core to start, then click any shape with + to unfold the next level. Drag the map or use the bar below to scroll sideways.</p>
+ <div class="board"></div>`;
+ open=new Set();apply();
+}
+function go(){
+ const h=location.hash.slice(1);cur=TOPICS.find(x=>h.startsWith(x.id))||TOPICS[0];ch=0;
+ if(cur.chapters){const i=cur.chapters.findIndex(x=>h===cur.id+"-"+x.id);if(i>=0)ch=i}
+ renderNav();renderView();
+}
+function act(t){
+ const g=t.closest("[data-id]");if(!g)return false;
+ const id=g.dataset.id;
+ if(open.has(id)){[...open].forEach(o=>{if(o===id||o.startsWith(id+"."))open.delete(o)})}else{open.add(id);fresh.add(id)}
+ apply(id);return true;
+}
+let dragged=false;
+view.addEventListener("pointerdown",e=>{const b=e.target.closest(".board");if(!b||e.button!==0)return;const sx=e.clientX,sl=b.scrollLeft;dragged=false;
+ const mv=ev=>{const dx=ev.clientX-sx;if(Math.abs(dx)>5){dragged=true;b.classList.add("drag")}if(dragged)b.scrollLeft=sl-dx};
+ const up=()=>{b.classList.remove("drag");window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)};
+ window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)});
+view.addEventListener("click",e=>{if(dragged){e.stopImmediatePropagation();dragged=false}},true);
+nav.addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b&&!b.disabled)location.hash=b.dataset.t});
+view.addEventListener("click",e=>{
+ const c=e.target.closest("[data-ch]");if(c){location.hash=cur.id+"-"+cur.chapters[+c.dataset.ch].id;return}
+ if(e.target.id==="all"){allIds(toTree(cur.chapters[ch]),"r",[]).forEach(i=>{open.add(i);fresh.add(i)});apply();return}
+ if(e.target.id==="none"){open=new Set();apply();return}
+ act(e.target);
+});
+view.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-id]")){e.preventDefault();act(e.target)}});
+window.addEventListener("hashchange",go);
+go();
+}
+
+</script>
+</body>
+</html>
