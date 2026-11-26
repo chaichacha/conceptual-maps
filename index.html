@@ -84,7 +84,7 @@ const TOPICS=[
       {link:"to",t:"Facilitate actual improvement :: in organization or program performance"}]},
      {link:"must",t:"Serve management needs :: support management functions (p.11)",c:[
       {link:"so",t:"Tailored to its purpose"}]},
-     {link:"ten uses",t:"Ten Uses",c:[
+     {t:"Ten Uses",c:[
       {t:"Monitoring and reporting :: traditional use — monitor and report program activities and agency operations",c:[
        {link:"focuses on",t:"Resources, transactions, products and services :: also efficiency, productivity, quality, results (service efforts and accomplishments)"},
        {link:"for",t:"Accountability"},
@@ -112,7 +112,7 @@ const TOPICS=[
     {link:"operates through",t:"Measurement System",c:[
      {link:"component",t:"Data :: collection and processing",c:[
       {link:"feature",t:"Most time-consuming, costly aspect"},
-      {link:"tasks",plain:true,t:"(1) Integrate into a database, (2) compute indicators from raw data (averages, percentages, rates of change …), (3) verify data integrity"}]},
+      {link:"tasks",plain:true,t:"(1) Integrate into a database, (2) compute indicators from raw data (averages, percentages, rates, ratios …), (3) verify data integrity"}]},
      {link:"component",t:"Analysis",c:[
       {link:"key",t:"Showing performance over time is most important"}]},
      {link:"component",t:"Action or decision",c:[
@@ -186,7 +186,7 @@ const TOPICS=[
       {link:"why?",t:"Performance measures focusing on implementation goals"}]},
      {link:"keyword",t:"Programmatic and managerial objectives — SMART"}]},
     {link:"implies",t:"Implications",c:[
-     {t:"Monitor both :: objectives of results-oriented programs and of management-oriented programs"},
+     {t:"Monitor both :: programmatic (results-oriented) objectives and managerial objectives"},
      {t:"Performance and service standards are sometimes tracked separately"},
      {t:"No simple, single answer",c:[
       {link:"bottom line",plain:true,bold:true,t:"(1) Define intended results through a mix of goals, objectives, standards, targets, (2) track performance measures"}]}]}]}},
@@ -290,7 +290,7 @@ const TOPICS=[
    tree:{t:"Performance-Based Budgeting (PBB)",fs:17,c:[
     {link:"means",t:"Linking Funds to Results",c:[
      {link:"shifts",t:"From line-item budgets to performance budgets :: item-focused, short-term, little explanation → long-term, results-focused"},
-     {link:"mandated by",t:"GPRA 1993, all states except Arkansas, Massachusetts, New York, etc.",c:[
+     {link:"mandated by",t:"GPRA 1993; all states except Arkansas, Massachusetts, New York; many local governments",c:[
       {link:"why?",t:"Accountability and communication with citizens"}]},
      {link:"names vary",t:"Results-based, performance-based, PB2 …",c:[
       {link:"same essence",t:"Performance measures actively reflected in the budget process",c:[
@@ -431,7 +431,7 @@ const TOPICS=[
     {link:"improves comparisons via",t:"Strategies for Contextual Differences",c:[
      {t:"Explanatory variables :: add context in comment fields"},
      {t:"Peer groups :: compare only with a few agencies in similar conditions"},
-     {t:"Recalibrated measures :: use environmental variables (rare in practice)"},
+     {t:"Recalibrated measures :: change the base of the measure to reflect context (e.g. Atlanta crimes per 1,000 daytime population)"},
      {t:"Adjusted performance measures :: develop a regression model, then compute residuals",c:[
       {link:"valid only if",t:"Contextual variables are appropriate :: inappropriate ones can distort the data even more"}]}]}]}}]},
  {id:"topic-8",label:"Topic 8",title:"Performance Management and Citizen Participation",chapters:[
@@ -453,7 +453,7 @@ const TOPICS=[
      {link:"method",t:"Snowball interviews of agency staff :: stakeholders themselves may also be interviewed"},
      {link:"benefit 1",t:"A map of the full range of stakeholders",c:[
       {link:"why?",t:"Most agencies work with several stakeholder groups at once"}]},
-     {link:"benefit 2",t:"Recommends only limited stakeholder involvement and information gathering"}]},
+     {link:"benefit 2",t:"Recommends information gathering with only limited stakeholder involvement"}]},
     {link:"solicits",t:"Customer Feedback",c:[
      {link:"channels",plain:true,wide:true,t:"Advisory groups, customer councils, focus groups, complaint systems, customer surveys, response cards, websites, social media"},
      {link:"ongoing monitoring",t:"Complaints, surveys, response cards",c:[
@@ -656,6 +656,10 @@ function layoutY(n,top){
  if(span<n.h){const sh=(n.h-span)/2;visible(n,m=>{if(m!==n)m.y+=sh});n.y=top+n.h/2;return n.h}
  return span;
 }
+function linkGroup(n){const sib=n.parent.kids;let i=sib.indexOf(n),a=i,b=i;
+ while(a>0&&sib[a-1].link===n.link)a--;while(b<sib.length-1&&sib[b+1].link===n.link)b++;
+ const g=sib.slice(a,b+1),k=g.length;if(k<2)return{rep:n,mid:[n]};
+ const mid=k%2?[g[(k-1)/2]]:[g[k/2-1],g[k/2]];return{rep:mid[0],mid}}
 function mapSVG(c){
  const root=prep(JSON.parse(JSON.stringify(toTree(c))),"r",0,0);
  const all=[];visible(root,n=>{size(n);all.push(n)});
@@ -685,7 +689,8 @@ function mapSVG(c){
   if(n.depth>0){
    const p=n.parent,x1=p.x+p.w,y1=p.y,x2=n.x-3,y2=n.y,col=n.depth===1?"#4B5842":(C.s||C.k);
    back+=`<path d="${curve(x1,y1,x2,y2)}" fill="none" stroke="${col}" stroke-width="${n.depth===1?2:1.6}" marker-end="url(#ah${n.depth===1?0:n.ci%COLORS.length+1})" class="${fresh.has(p.id)?"pop":""}"/>`;
-   if(n.link){const [lx,ly]=bez(x1,y1,x2,y2,.62),w=n.link.length*6.6+12;
+   const grp=n.link?linkGroup(n):null;
+   if(n.link&&grp.rep===n){const pts=grp.mid.map(m=>bez(p.x+p.w,p.y,m.x-3,m.y,.62)),lx=pts.reduce((a,q)=>a+q[0],0)/pts.length,ly=pts.reduce((a,q)=>a+q[1],0)/pts.length,w=n.link.length*6.6+12;
     labels+=`<g class="${fresh.has(p.id)?"pop":""}"><rect class="labbg" x="${(lx-w/2).toFixed(1)}" y="${(ly-10).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="4"/><text class="lab" x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle">${esc(n.link)}</text></g>`}
   }
   n.kids.forEach(k=>k.parent=n);
